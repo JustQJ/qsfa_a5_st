@@ -1,0 +1,7 @@
+/fixtures/kv_packed.npy
+/fixtures/t120_b30.npz
+/fixtures/t128_b32.npz
+/fixtures_regenerated/
+/actual/
+/actual_*/
+__pycache__/

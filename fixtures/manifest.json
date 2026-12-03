@@ -1,0 +1,134 @@
+{
+  "operator": "KvQuantSparseFlashAttentionVllm",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "rng": "NumPy PCG64",
+  "cache_seed": 20261203,
+  "page_seed": 20261204,
+  "attrs": {
+    "scale_value": 0.041666666666666664,
+    "key_quant_mode": 2,
+    "value_quant_mode": 2,
+    "sparse_block_size": 1,
+    "layout_query": "TND",
+    "layout_kv": "PA_BSND",
+    "sparse_mode": 0,
+    "attention_mode": 2,
+    "quant_scale_repo_mode": 1,
+    "tile_size": 128,
+    "rope_head_dim": 64,
+    "return_softmax_lse": true
+  },
+  "cases": {
+    "t120_b30": {
+      "profile_records": 336,
+      "seed": 20261323,
+      "query": [
+        120,
+        96,
+        576
+      ],
+      "sparse_indices": [
+        120,
+        1,
+        2048
+      ],
+      "block_table": [
+        30,
+        144
+      ],
+      "actual_seq_lengths_query": [
+        30
+      ],
+      "actual_seq_lengths_kv": [
+        30
+      ],
+      "attention_out": [
+        120,
+        96,
+        512
+      ],
+      "softmax_max": [
+        1,
+        120,
+        96
+      ],
+      "softmax_sum": [
+        1,
+        120,
+        96
+      ]
+    },
+    "t128_b32": {
+      "profile_records": 288,
+      "seed": 20261331,
+      "query": [
+        128,
+        96,
+        576
+      ],
+      "sparse_indices": [
+        128,
+        1,
+        2048
+      ],
+      "block_table": [
+        32,
+        144
+      ],
+      "actual_seq_lengths_query": [
+        32
+      ],
+      "actual_seq_lengths_kv": [
+        32
+      ],
+      "attention_out": [
+        128,
+        96,
+        512
+      ],
+      "softmax_max": [
+        1,
+        128,
+        96
+      ],
+      "softmax_sum": [
+        1,
+        128,
+        96
+      ]
+    }
+  },
+  "kv": {
+    "shape": [
+      5904,
+      128,
+      1,
+      656
+    ],
+    "dtype": "float8_e4m3fn",
+    "storage_dtype": "uint8",
+    "file": "kv_packed.npy"
+  },
+  "tensor_dtypes": {
+    "query": "bfloat16",
+    "key": "float8_e4m3fn",
+    "value": "float8_e4m3fn",
+    "sparse_indices": "int32",
+    "block_table": "int32",
+    "actual_seq_lengths_query": "int32",
+    "actual_seq_lengths_kv": "int32",
+    "attention_out": "bfloat16",
+    "softmax_max": "float32",
+    "softmax_sum": "float32"
+  },
+  "key_and_value_share_kv": true,
+  "key_dequant_scale": null,
+  "value_dequant_scale": null,
+  "bf16_storage_dtype": "uint16",
+  "sha256": {
+    "kv_packed.npy": "cbf42ed1c0c745fc60c5ac1e7b1f1946df3187bedae81cf445e04683c23c1977",
+    "t120_b30.npz": "25412b72d42f8e74fd24173d83a787c96dd18ccbd1c26ad6a11dd9d45e51f072",
+    "t128_b32.npz": "79e0e30b365847207dac028b3a74c0f45489df379ad3349a2f41f495bda003b7"
+  }
+}
