@@ -57,6 +57,31 @@ python qsfa_a5_st.py compare --cann v1 --device 0 --save-actual actual_v1
 
 `--case` 可选择单组。比较超差时返回退出码 1，设备输出分别保存为 `<case>_actual.npz` 和 `<case>_cann_<version>_actual.npz`。
 
+## DCP 尾部 `-1` 在 A5 和 A2/A3 上的差异
+
+在保留本地 KV 的 DCP 路径中，每个 rank 只计算属于自己的候选。每行的有效索引排在前面，其余位置填 `-1`。本测试的物理宽度固定为 2048，CPU golden 只用有效前缀计算 attention 和 softmax 分母。
+
+| 平台和实现 | 如何确定计算长度 | 验证范围 |
+| --- | --- | --- |
+| A5，CANN 原生 V1 / V2（arch35） | 两个版本共用 A5 内核。`sparse_mode=0` 时，KV 搬运遇到 `-1` 停止，但 S2 主循环仍按 `min(实际 KV 长度, 索引宽度)` 调度。在本例中，128 个有效候选仍按 16 个 128-token 块计算。 | Ascend 950DT 卡 3，CANN `9.3.0.P257`，FP8 KV。尾部填充同时影响精度和时延。 |
+| A5，vLLM Ascend 自定义算子 | 找到每行第一个 `-1`，Cube 和 Vector 都按有效长度计算。128 个有效候选只调度 1 个块。 | 同卡同输入，vLLM Ascend `0.19.1rc2.dev4147+g50d1866ba`。两组用例的六档有效数均通过 CPU golden。 |
+| A2 / A3，CANN 原生 V1 / V2（arch22） | INT8 路径在满足单个完整 query 行、`sparse_block_size=1`、单 KV head 等条件时，根据有效前缀裁剪 S2。全有效行可直接返回，有填充时二分查找首个 `-1`，全空行单独处理。 | 已核对上游源码和 DCP 空行、尾部填充回归用例。本仓库的实机数据来自 A5。 |
+
+对 `t120_b30` 和 `t128_b32` 分别设置 128、256、512、1024、1536、2048 个有效候选。保留宽度 2048 时，**10 个带填充的组合中，全部 1,240 个 query 行在 CANN V1 和 V2 上都出现 attention 超差**。满 2048 的两组均通过。保持 Q、KV、页表和有效索引相同，只裁掉尾部 `-1`，两个版本在 12 组中均通过各自输出的精度校验。
+
+把 Q 置零后，每个有效候选对分母的贡献都是 `exp(0)=1`。128 个有效候选、尾部填至 2048 时，无 sink 的 CANN V2 返回 `softmax_sum=2048`，裁到相同的 128 个索引后返回 `128`。V1 的精度校验使用其唯一输出 attention。
+
+在 `t120_b30` 上，128 个有效候选时 vLLM、CANN V1、CANN V2 的 ACLGraph 单算子时延分别为 78.26、341.77、343.77 µs。满 2048 时分别为 416.03、414.64、413.16 µs。计时仅覆盖算子回放。
+
+上游源码核对版本为 `15f69c575`。[A5 的 S2 上界](https://atomgit.com/cann/ops-transformer/blob/15f69c575d8827b60fd1b7181f1476c077c84546/attention/kv_quant_sparse_flash_attention/op_kernel/arch35/kv_quant_sparse_flash_attention_kvcache.h#L245) · [A2/A3 的有效长度裁剪](https://atomgit.com/cann/ops-transformer/blob/15f69c575d8827b60fd1b7181f1476c077c84546/attention/kv_quant_sparse_flash_attention/op_kernel/arch22/kv_quant_sparse_flash_attention_kernel_mla.h#L457) · [A2/A3 的 DCP 回归用例](https://atomgit.com/cann/ops-transformer/blob/15f69c575d8827b60fd1b7181f1476c077c84546/attention/kv_quant_sparse_flash_attention_v2/tests/pytest/test_kv_quant_sparse_flash_attention_v2_dcp.py#L230)
+
+使用前面的 `compare` 命令可复现原始夹具中满行与填充行的精度差异。生成夹具后，可以运行以下命令，分别测量原始混合有效数和每行补满 2048 两种输入分布的 ACLGraph 时延。
+
+```bash
+python bench_aclgraph.py --fixtures fixtures_regenerated --device 0 \
+  --cann-ops-source ../ops-transformer --output actual/aclgraph.json
+```
+
 ## 重新生成
 
 Git 仓库保留生成脚本和夹具清单。从 GitHub 克隆后，在新目录生成实际张量，再用同一目录运行校验或对比。

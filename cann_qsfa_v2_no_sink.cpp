@@ -34,8 +34,8 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> run_qsfa_v2(
     constexpr auto no_window = std::numeric_limits<int64_t>::max();
     ACLNN_CMD(aclnnKvQuantSparseFlashAttentionV2,
               query, key, value, sparse_indices, unset, unset, block_table, query_lengths, kv_lengths,
-              unset, scale_value, key_quant_mode, value_quant_mode, sparse_block_size, layout_query.c_str(),
-              layout_kv.c_str(), sparse_mode, no_window, no_window, attention_mode, quant_scale_repo_mode,
+              unset, scale_value, key_quant_mode, value_quant_mode, sparse_block_size, layout_query,
+              layout_kv, sparse_mode, no_window, no_window, attention_mode, quant_scale_repo_mode,
               tile_size, rope_head_dim, return_softmax_lse, out, max, sum);
     return {out, max, sum};
 }

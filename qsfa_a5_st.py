@@ -331,8 +331,8 @@ def run_npu(directory, names, device_id, actual_dir, cann_backend=None, cann_ops
     from vllm_ascend.utils import bootstrap_custom_op_env
 
     device = f"npu:{device_id}"
-    torch.npu.set_device(device)
     bootstrap_custom_op_env()
+    torch.npu.set_device(device)
     import_module("vllm_ascend.vllm_ascend_C")
     op = torch.ops._C_ascend.npu_kv_quant_sparse_flash_attention_vllm
     manifest, packed = open_fixtures(directory)
