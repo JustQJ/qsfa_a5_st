@@ -32,8 +32,10 @@ def capture_and_measure(calls, arrays, rounds, replays, warmup):
     graphs, outputs, expected = {}, {}, {}
     times = {name: [] for name in calls}
     for name, call in calls.items():
-        keys = st.OUTPUTS[:1] if name == "cann_v1" else st.OUTPUTS
-        expected[name] = st.collect_outputs(torch, call(), arrays, keys)
+        eager = call()
+        if len(eager) not in (1, len(st.OUTPUTS)):
+            raise ValueError(f"{name}: unexpected number of outputs: {len(eager)}")
+        expected[name] = st.collect_outputs(torch, eager, arrays, st.OUTPUTS[:len(eager)])
         graph = torch.npu.NPUGraph()
         with torch.npu.graph(graph):
             result = call()

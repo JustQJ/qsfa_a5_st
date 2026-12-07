@@ -82,6 +82,20 @@ python bench_aclgraph.py --fixtures fixtures_regenerated --device 0 \
   --cann-ops-source ../ops-transformer --output actual/aclgraph.json
 ```
 
+## A3 INT8 同输入对比
+
+`bench_a3_dcp.py` 按 `128k_bs32-a3` 的 rank 0 `kernel_details.csv` 中 578 条 QSFA 记录的统一输入规格构造张量。BF16 Query 为 `[32,96,576]`，INT8 key 和 value 均为 `[3396,128,1,656]`。INT32 页表为 `[8,102]`，两个实际长度张量均为 `[8]`，两个独立的反量化 scale 输入留空。
+
+五组用例的 INT32 `sparse_indices` 均为 `[32,1,2048]`。每行分别保留 128、256、512、1024 或 2048 个有效候选，尾部位置填 `-1`。候选索引及长度值由脚本合成。脚本校验 CPU golden，并输出 ACLGraph 回放中位数。CANN V1 与 vLLM 的仅 attention 调用配对，CANN V2 与 vLLM 的带统计调用配对。
+
+在 A3 环境从本目录执行，`vendor` 路径指向最新 vLLM Ascend 自定义包中带 `op_api/lib/libcust_opapi.so` 的目录。
+
+```bash
+ASCEND_RT_VISIBLE_DEVICES=0 python bench_a3_dcp.py /path/to/vendor
+```
+
+脚本默认从同级 `ops-transformer` 目录编译 CANN V2 的空 sink 桥接层。如果源码在其他目录，用 `--cann-ops-source` 指定。
+
 ## 重新生成
 
 Git 仓库保留生成脚本和夹具清单。从 GitHub 克隆后，在新目录生成实际张量，再用同一目录运行校验或对比。
